@@ -67,6 +67,8 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
     }
   };
 
+  const refreshStudents = () => setRefreshVersion(value => value + 1);
+
   const fetchVolunteerData = async () => {
     setDashboardLoading(true);
     try {
@@ -98,6 +100,7 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
     if (!activeClass) {
       setStudents([]);
       setTotalStudents(0);
+      setStudentsLoading(false);
       return;
     }
     let cancelled = false;
@@ -159,7 +162,6 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
   }
 
   const classStudents = students;
-  const refreshStudents = () => setRefreshVersion(value => value + 1);
 
   if (dashboardLoading) {
     return (
