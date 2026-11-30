@@ -398,9 +398,9 @@ export const WorksheetsPanel: React.FC<WorksheetsPanelProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <button
             onClick={() => setShowPersonalizationPortal(true)}
-            disabled={classes.length === 0}
+            disabled={classes.length === 0 || classStudentsLoading || !activeClass}
             className="bg-slate-900 hover:bg-slate-800 text-white font-mono font-semibold text-xs py-4 rounded-xl transition-colors shadow cursor-pointer animate-pulse disabled:opacity-50 disabled:cursor-not-allowed"
-            title={classes.length === 0 ? 'No classes available' : 'Open the Personalized Worksheet Management flow for the selected class'}
+            title={classes.length === 0 ? 'No classes available' : classStudentsLoading ? 'Loading the selected class roster' : 'Open the Personalized Worksheet Management flow for the selected class'}
           >
             📄 Open Personalization Portal
           </button>
