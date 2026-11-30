@@ -14,6 +14,12 @@ import { performance } from 'node:perf_hooks';
 const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3001';
 const token = process.env.AUTH_TOKEN;
 const roleLabel = process.env.ROLE_LABEL || 'configured role';
+const maxMedianMs = Number(process.env.MAX_MEDIAN_MS || 1000);
+
+if (!Number.isFinite(maxMedianMs) || maxMedianMs <= 0) {
+  console.error('MAX_MEDIAN_MS must be a positive number.');
+  process.exit(1);
+}
 
 if (!token) {
   console.error('Set AUTH_TOKEN to a valid access token for the role being tested.');
@@ -40,6 +46,7 @@ const request = () => new Promise((resolve, reject) => {
     }));
     response.on('error', reject);
   });
+  req.setTimeout(30_000, () => req.destroy(new Error('Student roster request timed out after 30 seconds.')));
   req.on('error', reject);
 });
 
@@ -56,15 +63,24 @@ for (const concurrency of [10, 30]) {
   const statuses = [...new Set(results.map(result => result.status))];
   const encodings = [...new Set(results.map(result => result.encoding))];
   const medianBytes = median(results.map(result => result.bytes));
+  const medianElapsedMs = median(durations);
+  const allSuccessful = results.every(result => result.status === 200);
+  const allCompressed = results.every(result => result.encoding === 'gzip');
   console.log(JSON.stringify({
     role: roleLabel,
     concurrency,
     statuses,
     encodings,
-    medianMs: Math.round(median(durations)),
+    medianMs: Math.round(medianElapsedMs),
+    medianUnderTarget: medianElapsedMs < maxMedianMs,
+    allResponsesGzipped: allCompressed,
     p95Ms: Math.round(percentile(durations, 0.95)),
     medianResponseBytes: Math.round(medianBytes),
   }));
-  if (statuses.some(status => status !== 200)) process.exitCode = 1;
-  if (!encodings.includes('gzip')) process.exitCode = 1;
+  if (!allSuccessful) process.exitCode = 1;
+  if (!allCompressed) process.exitCode = 1;
+  if (medianElapsedMs >= maxMedianMs) {
+    console.error(`FAIL: ${roleLabel} median at concurrency ${concurrency} was ${Math.round(medianElapsedMs)} ms; target is under ${maxMedianMs} ms.`);
+    process.exitCode = 1;
+  }
 }
