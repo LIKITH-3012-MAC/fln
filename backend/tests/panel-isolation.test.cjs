@@ -166,3 +166,18 @@ test('REGRESSION: usePanelData.ts gate checks STUDENTS_NOT_NEEDED_PANELS before 
     'expected STUDENTS_NOT_NEEDED_PANELS.has(activePanel) gate in the fetch effect',
   );
 });
+
+
+test('REGRESSION: roster views paginate independently and aggregate dashboards skip the shared full roster', () => {
+  const src = readSource();
+  const members = extractSetMembers(src);
+  assert.ok(members, 'could not parse STUDENTS_NOT_NEEDED_PANELS set literal');
+  for (const panel of [
+    'student_list', 'students', 'student_progress', 'performance',
+    'assigned_schools', 'districts', 'blocks', 'analytics',
+  ]) {
+    assert.ok(members.includes(panel), `expected ${panel} to avoid the shared all=1 roster fetch`);
+  }
+  assert.match(src, /apiFetch\(['"]\/api\/students\/summary['"]/,
+    'aggregate dashboards should use the compact student summary endpoint');
+});
