@@ -996,6 +996,59 @@ export class DBStore {
     }]));
   }
 
+  /** Compact class-level counters used by teacher dashboard summaries. */
+  async getStudentClassStats(schoolIds?: string[]): Promise<Record<string, { students: number; assessed: number; onTrack: number; regressed: number }>> {
+    if (schoolIds && schoolIds.length === 0) return {};
+    if (this.mongoDb) {
+      const match = schoolIds ? { schoolId: { $in: schoolIds } } : {};
+      const rows = await this.mongoDb.collection<Student>('students').aggregate([
+        { $match: match },
+        { $group: {
+          _id: '$classGroup',
+          students: { $sum: 1 },
+          assessed: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ['$levelHistory', []] } }, 0] }, 1, 0] } },
+          onTrack: { $sum: { $cond: [{ $eq: ['$currentSubLevel', 0] }, 1, 0] } },
+          regressed: { $sum: { $let: {
+            vars: { history: { $ifNull: ['$levelHistory', []] } },
+            in: { $cond: [
+              { $gte: [{ $size: '$history' }, 2] },
+              { $cond: [
+                { $lt: [
+                  { $getField: { field: 'level', input: { $arrayElemAt: ['$history', -1] } } },
+                  { $getField: { field: 'level', input: { $arrayElemAt: ['$history', -2] } } },
+                ] },
+                1, 0,
+              ] },
+              0,
+            ] },
+          } } },
+        } },
+      ]).toArray();
+      const result: Record<string, { students: number; assessed: number; onTrack: number; regressed: number }> = {};
+      rows.forEach(row => {
+        if (!row._id) return;
+        result[String(row._id)] = {
+          students: Number(row.students || 0), assessed: Number(row.assessed || 0),
+          onTrack: Number(row.onTrack || 0), regressed: Number(row.regressed || 0),
+        };
+      });
+      return result;
+    }
+    const allowed = schoolIds ? new Set(schoolIds) : null;
+    const result: Record<string, { students: number; assessed: number; onTrack: number; regressed: number }> = {};
+    for (const student of this.data?.students || []) {
+      if (allowed && !allowed.has(student.schoolId)) continue;
+      const classGroup = student.classGroup || 'Unknown';
+      const row = result[classGroup] || { students: 0, assessed: 0, onTrack: 0, regressed: 0 };
+      const history = student.levelHistory || [];
+      row.students += 1;
+      if (history.length > 0) row.assessed += 1;
+      if (student.currentSubLevel === 0) row.onTrack += 1;
+      if (history.length >= 2 && history[history.length - 1].level < history[history.length - 2].level) row.regressed += 1;
+      result[classGroup] = row;
+    }
+    return result;
+  }
   /** Return only the highest-level students needed by the performance card. */
   async getTopStudentsByLevel(limit = 5, schoolIds?: string[]): Promise<Student[]> {
     const safeLimit = Math.max(1, Math.min(50, Math.floor(limit) || 5));
