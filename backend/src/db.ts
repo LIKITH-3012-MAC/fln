@@ -1012,13 +1012,13 @@ export class DBStore {
             vars: { history: { $ifNull: ['$levelHistory', []] } },
             in: { $cond: [
               { $gte: [{ $size: '$history' }, 2] },
-              { $cond: [
-                { $lt: [
-                  { $getField: { field: 'level', input: { $arrayElemAt: ['$history', -1] } } },
-                  { $getField: { field: 'level', input: { $arrayElemAt: ['$history', -2] } } },
-                ] },
-                1, 0,
-              ] },
+              { $let: {
+                vars: {
+                  lastEntry: { $arrayElemAt: ['$history', -1] },
+                  previousEntry: { $arrayElemAt: ['$history', -2] },
+                },
+                in: { $cond: [{ $lt: ['$lastEntry.level', '$previousEntry.level'] }, 1, 0] },
+              } },
               0,
             ] },
           } } },
