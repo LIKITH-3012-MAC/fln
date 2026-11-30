@@ -39,8 +39,10 @@ export function registerStudentRoutes(app: express.Express) {
     const user = getAuthUser(req);
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
 
-    let schoolScope: string[] | undefined;
-    if (user.role === UserRole.TEACHER || user.role === UserRole.SCHOOL) {
+    let schoolScope: string[] | undefined = [];
+    if (user.role === UserRole.SUPERADMIN) {
+      schoolScope = undefined;
+    } else if (user.role === UserRole.TEACHER || user.role === UserRole.SCHOOL) {
       schoolScope = user.schoolId ? [user.schoolId] : [];
     } else if (user.role === UserRole.VOLUNTEER) {
       schoolScope = Array.isArray(user.assignedSchools) ? user.assignedSchools : [];
