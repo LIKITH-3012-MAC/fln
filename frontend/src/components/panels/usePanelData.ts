@@ -26,6 +26,7 @@ const STUDENTS_NOT_NEEDED_PANELS = new Set([
   'analytics',
   'performance',
   'blocks',
+  'attendance',
   'aadhaar_reveal',  // Panel does its own paged + debounced-server-search fetch; the up-to-86k-row firehose is unused.
   'adaptive_test',   // Placeholder panel; it does not render roster data.
   'certification_reviews', // Review panel fetches certification records directly.
