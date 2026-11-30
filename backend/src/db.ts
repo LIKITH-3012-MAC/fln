@@ -931,7 +931,7 @@ export class DBStore {
    * the full student roster to admin analytics screens when they only need
    * counts and level summaries (Issue #754).
    */
-  async getSchoolStudentStats(schoolIds?: string[]): Promise<Map<string, { students: number; certified: number; pendingDiagnostic: number; averageLevel: number }>> {
+  async getSchoolStudentStats(schoolIds?: string[]): Promise<Map<string, { students: number; certified: number; pendingDiagnostic: number; averageLevel: number; totalLevel: number }>> {
     if (schoolIds && schoolIds.length === 0) return new Map();
 
     if (this.mongoDb) {
@@ -953,6 +953,7 @@ export class DBStore {
               },
             },
             averageLevel: { $avg: { $ifNull: ['$currentLevel', 0] } },
+            totalLevel: { $sum: { $ifNull: ['$currentLevel', 0] } },
           },
         },
       ]).toArray();
@@ -961,6 +962,7 @@ export class DBStore {
         certified: Number(row.certified || 0),
         pendingDiagnostic: Number(row.pendingDiagnostic || 0),
         averageLevel: Math.round(Number(row.averageLevel || 0)),
+        totalLevel: Number(row.totalLevel || 0),
       }]));
     }
 
@@ -980,6 +982,7 @@ export class DBStore {
       certified: value.certified,
       pendingDiagnostic: value.pendingDiagnostic,
       averageLevel: Math.round(value.levelTotal / Math.max(1, value.students)),
+      totalLevel: value.levelTotal,
     }]));
   }
 
