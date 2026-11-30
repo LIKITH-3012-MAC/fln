@@ -18,10 +18,14 @@ import { DISTRICT_NAMES, BLOCK_NAMES } from '../../constants';
 const STUDENT_SUMMARY_PANELS = new Set(['assigned_schools', 'districts', 'analytics', 'performance']);
 
 const STUDENTS_NOT_NEEDED_PANELS = new Set([
-  ...STUDENT_SUMMARY_PANELS,
   'student_progress',
   'student_list',
   'students',
+  'assigned_schools',
+  'districts',
+  'analytics',
+  'performance',
+  'blocks',
   'aadhaar_reveal',  // Panel does its own paged + debounced-server-search fetch; the up-to-86k-row firehose is unused.
   'adaptive_test',   // Placeholder panel; it does not render roster data.
   'certification_reviews', // Review panel fetches certification records directly.
