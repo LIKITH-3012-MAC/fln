@@ -99,6 +99,15 @@ test('student list class recognition cards request true top-three records, not t
   assert.match(src, /getClassTabKey\(c\)/);
 });
 
+test('roster benchmark enforces the 1-second median and gzip for every response', () => {
+  const src = read('backend/scripts/benchmark-student-roster.mjs');
+  assert.match(src, /MAX_MEDIAN_MS/);
+  assert.match(src, /for \(const concurrency of \[10, 30\]\)/);
+  assert.match(src, /results\.every\(result => result\.status === 200\)/);
+  assert.match(src, /results\.every\(result => result\.encoding === 'gzip'\)/);
+  assert.match(src, /medianElapsedMs >= maxMedianMs/);
+});
+
 test('shared all-student hook is retained only for profile and diagnostic workflows', () => {
   const hook = read('frontend/src/components/panels/usePanelData.ts');
   const members = hook.match(/STUDENTS_NOT_NEEDED_PANELS\s*=\s*new\s+Set\(\s*\[([\s\S]*?)\]\s*\)/);
