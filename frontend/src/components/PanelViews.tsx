@@ -43,7 +43,7 @@ interface PanelViewsProps {
 
 export const PanelViews: React.FC<PanelViewsProps> = ({ activePanel, currentUser, token, onSelectView }) => {
   const {
-    students, studentsLoading, schools, schoolsLoading, schoolsError, refreshSchools, usersList, reportsList, worksheetsList, teachersList,
+    students, studentsLoading, studentStatsBySchool, topStudents, schools, schoolsLoading, schoolsError, refreshSchools, usersList, reportsList, worksheetsList, teachersList,
     getDistrictStats, getBlockStats, updateStudentLocally, refreshStudents,
   } = usePanelData(token, currentUser, activePanel);
 
@@ -72,11 +72,11 @@ export const PanelViews: React.FC<PanelViewsProps> = ({ activePanel, currentUser
 
   if (panel === 'worksheets') return <WorksheetsPanel reportsList={reportsList} worksheetsList={worksheetsList} students={students} currentUser={currentUser} token={token} refreshStudents={refreshStudents} />;
 
-  if (panel === 'performance') return <PerformancePanel students={students} currentUser={currentUser} />;
+  if (panel === 'performance') return <PerformancePanel studentStatsBySchool={studentStatsBySchool} topStudents={topStudents} currentUser={currentUser} />;
 
 
   // ===================== VOLUNTEER PANELS =====================
-  if (panel === 'assigned_schools') return <AssignedSchoolsPanel schools={schools} students={students} />;
+  if (panel === 'assigned_schools') return <AssignedSchoolsPanel schools={schools} studentStatsBySchool={studentStatsBySchool} />;
 
   if (panel === 'student_progress') return <StudentProgressPanel students={students} />;
 
@@ -102,7 +102,7 @@ export const PanelViews: React.FC<PanelViewsProps> = ({ activePanel, currentUser
   // ===================== BLOCK/DISTRICT/STATE ADMIN + SUPERADMIN SHARED PANELS =====================
   if (panel === 'schools') return <SchoolsPanel schools={schools} />;
 
-  if (panel === 'districts') return <DistrictsPanel currentUser={currentUser} schools={schools} students={students} getDistrictStats={getDistrictStats} />;
+  if (panel === 'districts') return <DistrictsPanel currentUser={currentUser} schools={schools} studentStatsBySchool={studentStatsBySchool} getDistrictStats={getDistrictStats} />;
 
   if (panel === 'blocks') return <BlocksPanel currentUser={currentUser} getBlockStats={getBlockStats} />;
 
@@ -114,7 +114,7 @@ export const PanelViews: React.FC<PanelViewsProps> = ({ activePanel, currentUser
 
   if (panel === 'content') return <ContentPanel />;
 
-  if (panel === 'analytics') return <AnalyticsPanel currentUser={currentUser} schools={schools} schoolsLoading={schoolsLoading} schoolsError={schoolsError} onRetrySchools={refreshSchools} students={students} getDistrictStats={getDistrictStats} getBlockStats={getBlockStats} />;
+  if (panel === 'analytics') return <AnalyticsPanel currentUser={currentUser} schools={schools} schoolsLoading={schoolsLoading} schoolsError={schoolsError} onRetrySchools={refreshSchools} studentStatsBySchool={studentStatsBySchool} getDistrictStats={getDistrictStats} getBlockStats={getBlockStats} />;
 
   if (panel === 'system_settings') return <SystemSettingsPanel />;
   if (panel === 'question_bank') return <QuestionBankPanel currentUser={currentUser} token={token} />;
