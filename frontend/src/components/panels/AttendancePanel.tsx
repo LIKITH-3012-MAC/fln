@@ -12,6 +12,7 @@ const PAGE_SIZE = 200;
 export const AttendancePanel: React.FC<{ token: string; reportsList: EvaluationReport[] }> = ({ token, reportsList }) => {
   const [students, setStudents] = useState<Student[]>([]);
   const [totalStudents, setTotalStudents] = useState(0);
+  const [totalMatching, setTotalMatching] = useState(0);
   const [pendingDiagnostic, setPendingDiagnostic] = useState(0);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
@@ -36,6 +37,7 @@ export const AttendancePanel: React.FC<{ token: string; reportsList: EvaluationR
       .then(data => {
         if (cancelled || !data?.totals) return;
         setTotalStudents(Number(data.totals.students || 0));
+        setTotalMatching(Number(data.totals.students || 0));
         setPendingDiagnostic(Number(data.totals.pendingDiagnostic || 0));
       })
       .catch(() => {
@@ -66,11 +68,12 @@ export const AttendancePanel: React.FC<{ token: string; reportsList: EvaluationR
         if (!Array.isArray(data)) throw new Error('Unexpected student list response');
         setStudents(data as Student[]);
         const count = Number(response.headers.get('X-Total-Count') || data.length);
-        setTotalStudents(previous => Number.isFinite(count) ? count : previous);
+        setTotalMatching(Number.isFinite(count) ? count : data.length);
       })
       .catch(err => {
         if (cancelled) return;
         setStudents([]);
+        setTotalMatching(0);
         setError(err?.message || 'Unable to load students');
       })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -99,7 +102,7 @@ export const AttendancePanel: React.FC<{ token: string; reportsList: EvaluationR
 
   const totalExams = reportsList.length;
   const placedStudents = Math.max(0, totalStudents - pendingDiagnostic);
-  const totalPages = Math.max(1, Math.ceil(totalStudents / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalMatching / PAGE_SIZE));
 
   return (
     <div className="space-y-6">
@@ -140,7 +143,7 @@ export const AttendancePanel: React.FC<{ token: string; reportsList: EvaluationR
           ))}
         </div>
         <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 mt-4">
-          <span>{totalStudents === 0 ? '0 records' : 'Showing ' + ((page - 1) * PAGE_SIZE + 1).toLocaleString() + '–' + Math.min(page * PAGE_SIZE, totalStudents).toLocaleString() + ' of ' + totalStudents.toLocaleString()}</span>
+          <span>{totalMatching === 0 ? '0 records' : 'Showing ' + ((page - 1) * PAGE_SIZE + 1).toLocaleString() + '–' + Math.min(page * PAGE_SIZE, totalMatching).toLocaleString() + ' of ' + totalMatching.toLocaleString()}</span>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page <= 1 || loading} className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40"><ChevronLeft className="w-3.5 h-3.5" /> Previous</button>
             <span>Page {page} of {totalPages}</span>
