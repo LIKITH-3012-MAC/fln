@@ -19,6 +19,8 @@ import { RosterSkeleton } from '../ui/RosterSkeleton';
 import { EmptyStateCard } from '../ui/EmptyStateCard';
 import { UsersRound } from 'lucide-react';
 
+const ROSTER_PAGE_SIZE = 200;
+
 
 interface TeacherDashboardProps extends DashboardProps {
   // Issue #294: the welcome panel's Register/CSV-Upload actions live on the
@@ -35,12 +37,12 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ user, token,
   // for every teacher for a moment before their real roster loads in.
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [totalStudents, setTotalStudents] = useState(0);
+  const [allStudentTotal, setAllStudentTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [classCounts, setClassCounts] = useState<Record<string, number>>({});
-  const PAGE_SIZE = 200;
   // null = "All Students" tab; otherwise the exact classGroup string
   // ("Class 1", "Class 2", etc.). Derived from the actual student roster
   // rather than the ClassGroup table so a missing classGroup record never
@@ -107,7 +109,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ user, token,
       if (cancelled) return;
       const byClass = summary?.byClass && typeof summary.byClass === 'object' ? summary.byClass : {};
       setClassCounts(Object.fromEntries(Object.entries(byClass).map(([name, row]: [string, any]) => [name, Number(row?.students || 0)])));
-      setTotalStudents(Number(summary?.totals?.students || 0));
+      const allCount = Number(summary?.totals?.students || 0);
+      setAllStudentTotal(allCount);
+      setTotalStudents(allCount);
       const savedGroup = filters.classGroup;
       if (savedRosterAppliesToSchool(filters, user.schoolId ?? null) && savedGroup && Number(byClass[savedGroup]?.students || 0) > 0) {
         setActiveClassFilter(savedGroup);
@@ -125,8 +129,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ user, token,
     let cancelled = false;
     setStudentsLoading(true);
     const params = new URLSearchParams({
-      limit: String(PAGE_SIZE),
-      offset: String((page - 1) * PAGE_SIZE),
+      limit: String(ROSTER_PAGE_SIZE),
+      offset: String((page - 1) * ROSTER_PAGE_SIZE),
       sort: 'latest',
     });
     if (activeClassFilter) params.set('classGroup', activeClassFilter);
@@ -307,7 +311,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ user, token,
             activeClassFilter === null ? 'border-zinc-900 dark:border-white text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200'
           }`}
         >
-          All Students ({totalStudents})
+          All Students ({allStudentTotal})
         </button>
         {distinctClasses.map(([classGroup, count]) => (
           <button
@@ -360,8 +364,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ user, token,
             <div className="p-4 border-b border-zinc-150 dark:border-zinc-800 flex justify-between items-center bg-zinc-50/50 dark:bg-zinc-800/50">
               <h3 className="font-display font-medium text-zinc-900 dark:text-white text-sm">
                 {activeClassFilter === null
-                  ? `All Students — School Roster (${classStudents.length})`
-                  : `${activeClassFilter} — Student Roster (${classStudents.length})`}
+                  ? `All Students — School Roster (${totalStudents})`
+                  : `${activeClassFilter} — Student Roster (${totalStudents})`}
               </h3>
               {classStudents.some(s => s.levelHistory.length === 0) && (
                 <button
@@ -438,10 +442,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ user, token,
                 );
               })()}
               <div className="mt-4 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-                <span>{totalStudents === 0 ? '0 records' : 'Showing ' + ((page - 1) * PAGE_SIZE + 1).toLocaleString() + '–' + Math.min(page * PAGE_SIZE, totalStudents).toLocaleString() + ' of ' + totalStudents.toLocaleString()}</span>
+                <span>{totalStudents === 0 ? '0 records' : 'Showing ' + ((page - 1) * ROSTER_PAGE_SIZE + 1).toLocaleString() + '–' + Math.min(page * ROSTER_PAGE_SIZE, totalStudents).toLocaleString() + ' of ' + totalStudents.toLocaleString()}</span>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page <= 1 || studentsLoading} className="px-3 py-1.5 rounded border border-zinc-200 dark:border-zinc-700 disabled:opacity-40">Previous</button>
-                  <span>Page {page} of {Math.max(1, Math.ceil(totalStudents / PAGE_SIZE))}</span>
+                  <span>Page {page} of {Math.max(1, Math.ceil(totalStudents / ROSTER_PAGE_SIZE))}</span>
                   <button type="button" onClick={() => setPage(value => Math.min(Math.max(1, Math.ceil(totalStudents / PAGE_SIZE)), value + 1))} disabled={studentsLoading || page >= Math.max(1, Math.ceil(totalStudents / PAGE_SIZE))} className="px-3 py-1.5 rounded border border-zinc-200 dark:border-zinc-700 disabled:opacity-40">Next</button>
                 </div>
               </div>
