@@ -646,7 +646,7 @@ export class DBStore {
     if (this.mongoDb) return await this.mongoDb.collection<ClassGroup>('classes').find({}).toArray();
     return this.data?.classes || [];
   }
-  async getStudents(opts?: { limit?: number; offset?: number; schoolId?: string | string[]; teacherId?: string; sort?: 'latest' | 'level'; q?: string }) {
+  async getStudents(opts?: { limit?: number; offset?: number; schoolId?: string | string[]; teacherId?: string; sort?: 'latest' | 'level'; q?: string; classGroup?: string; section?: string }) {
     // Search must run BEFORE limit/offset. A previous version of this
     // function only sorted/paged, and the caller (routes/students.ts)
     // applied the search AFTER the paged result had been returned. On an
@@ -667,6 +667,8 @@ export class DBStore {
         }
       }
       if (opts?.teacherId) filter.teacherId = opts.teacherId;
+      if (opts?.classGroup) filter.classGroup = opts.classGroup;
+      if (opts?.section) filter.section = opts.section;
       if (search) {
         // Case-insensitive PREFIX match on the same six fields the panel
         // advertises. The previous version used an unanchored case-insensitive
@@ -724,6 +726,8 @@ export class DBStore {
       result = result.filter(s => wanted.includes(s.schoolId));
     }
     if (opts?.teacherId) result = result.filter(s => s.teacherId === opts.teacherId);
+    if (opts?.classGroup) result = result.filter(s => s.classGroup === opts.classGroup);
+    if (opts?.section) result = result.filter(s => s.section === opts.section);
     if (search) {
       // Same six fields, same case-insensitive PREFIX semantics as the
       // Mongo $or above (see comment in the Mongo branch). The previous
@@ -766,7 +770,7 @@ export class DBStore {
     }
     return (this.data?.students || []).find(s => s.id === id) || null;
   }
-  async countStudents(opts?: { schoolId?: string | string[]; teacherId?: string; q?: string }) {
+  async countStudents(opts?: { schoolId?: string | string[]; teacherId?: string; q?: string; classGroup?: string; section?: string }) {
     // Mirrors getStudents' search semantics so the route's X-Total-Count
     // header reflects the full match count, not the post-pagination
     // page count. The previous version took no `q` and the route fell
@@ -777,6 +781,8 @@ export class DBStore {
       const filter: any = {};
       if (opts?.schoolId) filter.schoolId = Array.isArray(opts.schoolId) ? { $in: opts.schoolId } : opts.schoolId;
       if (opts?.teacherId) filter.teacherId = opts.teacherId;
+      if (opts?.classGroup) filter.classGroup = opts.classGroup;
+      if (opts?.section) filter.section = opts.section;
       if (search) {
         // Mirror the BSON-range + collation pattern from getStudents
         // exactly. countStudents drives the route's X-Total-Count
@@ -806,6 +812,8 @@ export class DBStore {
     let result = this.data?.students || [];
     if (opts?.schoolId) { const ids = ([] as string[]).concat(opts.schoolId); result = result.filter(s => ids.includes(s.schoolId)); }
     if (opts?.teacherId) result = result.filter(s => s.teacherId === opts.teacherId);
+    if (opts?.classGroup) result = result.filter(s => s.classGroup === opts.classGroup);
+    if (opts?.section) result = result.filter(s => s.section === opts.section);
     if (search) {
       // Same prefix-only semantics as getStudents' in-memory path.
       result = result.filter(s => {
