@@ -107,8 +107,10 @@ export function registerStudentRoutes(app: express.Express) {
           : DEFAULT_LIMIT);
 
     // server-side role scoping
-    let schoolScope: string | string[] | undefined;
-    if (user.role === UserRole.TEACHER || user.role === UserRole.SCHOOL) {
+    let schoolScope: string | string[] | undefined = [];
+    if (user.role === UserRole.SUPERADMIN) {
+      schoolScope = undefined;
+    } else if (user.role === UserRole.TEACHER || user.role === UserRole.SCHOOL) {
       schoolScope = user.schoolId ? [user.schoolId] : [];
     } else if (user.role === UserRole.VOLUNTEER) {
       schoolScope = Array.isArray(user.assignedSchools) ? user.assignedSchools : [];
