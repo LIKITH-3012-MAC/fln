@@ -19,6 +19,7 @@ const STUDENT_SUMMARY_PANELS = new Set(['assigned_schools', 'districts', 'blocks
 
 const STUDENTS_NOT_NEEDED_PANELS = new Set([
   'student_progress',
+  'worksheets',
   'student_list',
   'students',
   'assigned_schools',
