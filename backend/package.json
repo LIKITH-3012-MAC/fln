@@ -76,7 +76,8 @@
     "test:bulk-pdf-page-count": "tsx --test tests/bulk-pdf-page-count.test.ts",
     "test:ocr-response-review": "tsx --test src/services/scanExtraction.test.ts",
     "test:compression": "tsx --test tests/http-compression.test.ts",
-    "test:roster-pagination": "node tests/roster-pagination.test.cjs"
+    "test:roster-pagination": "node tests/roster-pagination.test.cjs",
+    "benchmark:roster": "node scripts/benchmark-student-roster.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
