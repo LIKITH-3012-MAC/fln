@@ -115,8 +115,8 @@ test('REGRESSION: panels that do not read the shared student list skip the all=1
   assert.ok(members, 'could not parse STUDENTS_NOT_NEEDED_PANELS set literal');
 
   // Verified against the branches and props in frontend/src/components/PanelViews.tsx.
-  // These screens do not consume the shared student roster. Aadhaar Reveal
-  // performs its own paged fetch; the remaining screens do not display students.
+  // These screens do not consume the shared student roster. Roster views
+  // fetch their own pages; aggregate-only dashboards use the summary endpoint.
   for (const panel of [
     'adaptive_test',
     'certification_reviews',
@@ -165,7 +165,7 @@ test('REGRESSION: roster views paginate independently and aggregate dashboards s
   assert.ok(members, 'could not parse STUDENTS_NOT_NEEDED_PANELS set literal');
   for (const panel of [
     'student_list', 'students', 'student_progress', 'performance',
-    'assigned_schools', 'districts', 'blocks', 'analytics',
+    'assigned_schools', 'districts', 'blocks', 'analytics', 'attendance',
   ]) {
     assert.ok(members.includes(panel), `expected ${panel} to avoid the shared all=1 roster fetch`);
   }
