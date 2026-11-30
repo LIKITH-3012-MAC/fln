@@ -11,10 +11,10 @@ import { apiFetch } from '../../services/apiClient';
 import { User, UserRole, Student, School, EvaluationReport, Worksheet } from '../../types';
 import { DISTRICT_NAMES, BLOCK_NAMES } from '../../constants';
 
-// Panels that do not consume the shared student roster. PanelViews.tsx was
-// checked branch by branch: these screens either render without student data
-// or fetch their own paged student data (Aadhaar Reveal). Skipping the
-// `?all=1` request avoids an unnecessary national roster payload.
+// Panels that do not consume the shared student roster. Browse-only panels
+// fetch their own bounded pages; dashboard panels use the compact summary API.
+// Skipping the `?all=1` request avoids transferring the national roster to
+// screens that need only a page of records or aggregate counts.
 const STUDENT_SUMMARY_PANELS = new Set(['assigned_schools', 'districts', 'blocks', 'analytics', 'performance']);
 
 const STUDENTS_NOT_NEEDED_PANELS = new Set([
@@ -87,13 +87,9 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
     }
   }, [token, currentUser.role]);
 
-  // GET /api/students returns the caller's whole role-scoped list — up to
-  // 86,400 records nationally for Superadmin — so skip it entirely on the
-  // handful of Superadmin-only panels that never read `students` at all
-  // (verified by grepping for the identifier in each branch below).
-  // Opt in to the full role-scoped roster via `?all=1` for all roles.
-  // The backend defaults `GET /api/students` to DEFAULT_LIMIT = 10 unless `?all=1` is set;
-  // fetching `?all=1` ensures teachers, volunteers, and admins see their full roster.
+  // The default student endpoint is paginated. Only selectors and batch
+  // operations that need a complete roster opt into `?all=1`; list screens
+  // and aggregate dashboards are excluded above or fetch their own pages.
   const studentsUrl = '/api/students?all=1';
 
   // Aggregate-only dashboards receive compact per-school metrics. They never
