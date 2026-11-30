@@ -33,6 +33,47 @@ function toPublicStudent(s: Student): PublicStudent {
 }
 
 export function registerStudentRoutes(app: express.Express) {
+  // Compact roster metrics for dashboards. The response contains per-school
+  // aggregates rather than student documents, keeping analytics fast at scale.
+  app.get('/api/students/summary', async (req, res) => {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ error: 'Unauthorized' });
+
+    let schoolScope: string[] | undefined;
+    if (user.role === UserRole.TEACHER || user.role === UserRole.SCHOOL) {
+      schoolScope = user.schoolId ? [user.schoolId] : [];
+    } else if (user.role === UserRole.VOLUNTEER) {
+      schoolScope = Array.isArray(user.assignedSchools) ? user.assignedSchools : [];
+    } else if ([UserRole.ADMIN, UserRole.DISTRICT_ADMIN, UserRole.BLOCK_ADMIN].includes(user.role)) {
+      const schools = await dbStore.getSchools();
+      schoolScope = schools.filter(sc => adminAreaIncludesSchool(user, sc)).map(sc => sc.id);
+    }
+
+    const scopedStats = await dbStore.getSchoolStudentStats(schoolScope);
+    const bySchool: Record<string, { students: number; certified: number; pendingDiagnostic: number; averageLevel: number }> = {};
+    let students = 0;
+    let certified = 0;
+    let pendingDiagnostic = 0;
+    let levelTotal = 0;
+    for (const [schoolId, stats] of scopedStats) {
+      bySchool[schoolId] = stats;
+      students += stats.students;
+      certified += stats.certified;
+      pendingDiagnostic += stats.pendingDiagnostic;
+      levelTotal += stats.totalLevel;
+    }
+
+    res.json({
+      totals: {
+        students,
+        certified,
+        pendingDiagnostic,
+        averageLevel: students ? Math.round(levelTotal / students) : 0,
+      },
+      bySchool,
+    });
+  });
+
   // Students
   app.get('/api/students', async (req, res) => {
     const user = getAuthUser(req);
