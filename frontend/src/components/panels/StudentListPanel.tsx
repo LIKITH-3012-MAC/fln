@@ -49,6 +49,7 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
   const [page, setPage] = useState(1);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [availableClasses, setAvailableClasses] = useState<Array<{ classGroup: string; section: string; schoolId: string | null }>>([]);
+  const [topStudentsByClass, setTopStudentsByClass] = useState<Record<string, Student[]>>({});
   const [classesLoading, setClassesLoading] = useState(true);
   const { filters, setFilter, resetFilters } = useRosterFilters(currentUser.id, currentUser.role);
   const [activeTab, setActiveTab] = useState<string>('all');
@@ -100,6 +101,36 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
     );
     if (match) setActiveTab(getClassTabKey(match));
   }, [classesLoading, classTabs, filters]);
+
+  // Small top-three lookups preserve the per-class recognition cards without
+  // passing the current page as though it were the complete class roster.
+  useEffect(() => {
+    let cancelled = false;
+    if (classTabs.length === 0) {
+      setTopStudentsByClass({});
+      return;
+    }
+    const headers = { Authorization: 'Bearer ' + token };
+    Promise.all(classTabs.map(async item => {
+      const params = new URLSearchParams({
+        limit: '3',
+        offset: '0',
+        sort: 'level',
+        classGroup: item.classGroup,
+        section: item.section,
+      });
+      if (item.schoolId) params.set('schoolId', item.schoolId);
+      const response = await apiFetch('/api/students?' + params.toString(), { headers });
+      if (!response.ok) throw new Error('Unable to load class leaders');
+      const result = await response.json();
+      return [getClassTabKey(item), Array.isArray(result) ? result as Student[] : []] as const;
+    })).then(entries => {
+      if (!cancelled) setTopStudentsByClass(Object.fromEntries(entries));
+    }).catch(() => {
+      if (!cancelled) setTopStudentsByClass({});
+    });
+    return () => { cancelled = true; };
+  }, [token, classTabs]);
 
   useEffect(() => { setPage(1); }, [activeTab, debouncedSearch]);
 
@@ -578,7 +609,7 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
               All Students{activeTab === 'all' ? ' (' + totalStudents + ')' : ''}
             </button>
             {classTabs.map(c => {
-              const key = `${c.classGroup}|${c.section}`;
+              const key = getClassTabKey(c);
               const count = activeTab === key ? totalStudents : undefined;
               return (
                 <button
@@ -614,11 +645,10 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
         </div>
 
         {!studentsLoading && isTeacherOrVolunteer && visibleClassTabs.map(c => {
-          const classStudents = students;
           return (
             <CertificatesPanel
-              key={`${c.classGroup}|${c.section}`}
-              students={classStudents}
+              key={getClassTabKey(c)}
+              students={topStudentsByClass[getClassTabKey(c)] || []}
               currentUser={currentUser}
               variant="ranked"
               rankingLimit={3}
