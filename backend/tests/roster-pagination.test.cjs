@@ -34,6 +34,7 @@ test('student list and progress screens request 200-row pages with server search
   for (const relative of [
     'frontend/src/components/panels/StudentListPanel.tsx',
     'frontend/src/components/panels/StudentProgressPanel.tsx',
+    'frontend/src/components/panels/AttendancePanel.tsx',
   ]) {
     const src = read(relative);
     assert.match(src, /const PAGE_SIZE = 200/);
