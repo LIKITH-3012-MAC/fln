@@ -135,12 +135,12 @@ export function registerStudentRoutes(app: express.Express) {
     // descending sort matches the same intent.
     const sort = String(req.query.sort ?? 'latest');
 
-    const opts: { limit?: number; offset?: number; schoolId?: string | string[]; sort?: 'latest'; q?: string } = {
+    const opts: { limit?: number; offset?: number; schoolId?: string | string[]; sort?: 'latest' | 'level'; q?: string } = {
       offset: requestedOffset,
     };
     if (limit > 0) opts.limit = limit;
     if (schoolScope) opts.schoolId = schoolScope;
-    if (sort === 'latest') opts.sort = 'latest';
+    if (sort === 'latest' || sort === 'level') opts.sort = sort;
     // Push the search into getStudents so it runs BEFORE the limit/offset
     // slice. A previous version of this handler applied the search AFTER
     // the page had been returned, which meant a match at position 500 of
