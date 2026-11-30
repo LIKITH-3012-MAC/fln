@@ -15,7 +15,11 @@ import { DISTRICT_NAMES, BLOCK_NAMES } from '../../constants';
 // checked branch by branch: these screens either render without student data
 // or fetch their own paged student data (Aadhaar Reveal). Skipping the
 // `?all=1` request avoids an unnecessary national roster payload.
+const STUDENT_SUMMARY_PANELS = new Set(['assigned_schools', 'districts', 'analytics', 'performance']);
+
 const STUDENTS_NOT_NEEDED_PANELS = new Set([
+  ...STUDENT_SUMMARY_PANELS,
+  'student_progress',
   'aadhaar_reveal',  // Panel does its own paged + debounced-server-search fetch; the up-to-86k-row firehose is unused.
   'adaptive_test',   // Placeholder panel; it does not render roster data.
   'certification_reviews', // Review panel fetches certification records directly.
@@ -32,6 +36,7 @@ const STUDENTS_NOT_NEEDED_PANELS = new Set([
 
 export function usePanelData(token: string, currentUser: User, activePanel: string) {
   const [apiStudents, setApiStudents] = useState<Student[]>([]);
+  const [studentStatsBySchool, setStudentStatsBySchool] = useState<Record<string, { students: number; certified: number; pendingDiagnostic: number; averageLevel: number; totalLevel: number }>>({});
   // Distinct from apiStudents.length === 0 — issue #292: that condition is
   // true both "fetch hasn't resolved yet" and "fetch succeeded, roster is
   // genuinely empty" (a brand-new teacher account), and code that can't
@@ -83,6 +88,23 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
   // fetching `?all=1` ensures teachers, volunteers, and admins see their full roster.
   const studentsUrl = '/api/students?all=1';
 
+  // Aggregate-only dashboards receive compact per-school metrics. They never
+  // download individual student documents just to render counts or averages.
+  useEffect(() => {
+    if (!STUDENT_SUMMARY_PANELS.has(activePanel)) return;
+    const headers = { 'Authorization': 'Bearer ' + token };
+    apiFetch('/api/students/summary', { headers })
+      .then(async r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        if (data && typeof data.bySchool === 'object' && data.bySchool !== null) {
+          setStudentStatsBySchool(data.bySchool);
+        } else {
+          setStudentStatsBySchool({});
+        }
+      })
+      .catch(() => setStudentStatsBySchool({}));
+  }, [token, activePanel]);
   useEffect(() => {
     if (apiStudents.length > 0) return;
     if (STUDENTS_NOT_NEEDED_PANELS.has(activePanel)) { setStudentsLoading(false); return; }
@@ -102,23 +124,20 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
   const worksheetsList: Worksheet[] = apiWorksheets;
   const teachersList = apiTeachers;
 
-  // Real per-district / per-block rollups, derived from the already-fetched
-  // schools + students (no dedicated aggregation endpoint exists).
+  // District/block rollups use database aggregates, not a downloaded roster.
   const getDistrictStats = (stateCode: string) => {
     const stateSchools = schools.filter(s => s.stateCode === stateCode);
     const codes: string[] = Array.from(new Set(stateSchools.map(s => s.districtCode)));
     return codes.map(code => {
       const distSchools = stateSchools.filter(s => s.districtCode === code);
-      const distStudents = students.filter(st => distSchools.some(s => s.id === st.schoolId));
-      const certified = distStudents.filter(st => st.currentLevel >= 5).length;
-      return {
-        code,
-        name: DISTRICT_NAMES[code] || code,
-        state: stateCode,
-        schools: distSchools.length,
-        students: distStudents.length,
-        certifiedRate: distStudents.length > 0 ? Math.round((certified / distStudents.length) * 100) : 0,
-      };
+      const stats = distSchools.reduce((totals, school) => {
+        const value = studentStatsBySchool[school.id];
+        if (value) { totals.students += value.students; totals.certified += value.certified; }
+        return totals;
+      }, { students: 0, certified: 0 });
+      return { code, name: DISTRICT_NAMES[code] || code, state: stateCode, schools: distSchools.length,
+        students: stats.students,
+        certifiedRate: stats.students > 0 ? Math.round((stats.certified / stats.students) * 100) : 0 };
     });
   };
 
@@ -127,16 +146,14 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
     const codes: string[] = Array.from(new Set(distSchools.map(s => s.blockCode)));
     return codes.map(code => {
       const blockSchools = distSchools.filter(s => s.blockCode === code);
-      const blockStudents = students.filter(st => blockSchools.some(s => s.id === st.schoolId));
-      const certified = blockStudents.filter(st => st.currentLevel >= 5).length;
-      return {
-        code,
-        name: BLOCK_NAMES[code] || code,
-        district: districtCode,
-        schools: blockSchools.length,
-        students: blockStudents.length,
-        certifiedRate: blockStudents.length > 0 ? Math.round((certified / blockStudents.length) * 100) : 0,
-      };
+      const stats = blockSchools.reduce((totals, school) => {
+        const value = studentStatsBySchool[school.id];
+        if (value) { totals.students += value.students; totals.certified += value.certified; }
+        return totals;
+      }, { students: 0, certified: 0 });
+      return { code, name: BLOCK_NAMES[code] || code, district: districtCode, schools: blockSchools.length,
+        students: stats.students,
+        certifiedRate: stats.students > 0 ? Math.round((stats.certified / stats.students) * 100) : 0 };
     });
   };
 
@@ -153,7 +170,7 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
   };
 
   return {
-    students, studentsLoading, schools, schoolsLoading, schoolsError, refreshSchools: fetchSchools, usersList, reportsList, worksheetsList, teachersList,
+    students, studentsLoading, studentStatsBySchool, schools, schoolsLoading, schoolsError, refreshSchools: fetchSchools, usersList, reportsList, worksheetsList, teachersList,
     getDistrictStats, getBlockStats, updateStudentLocally, refreshStudents,
   };
 }
