@@ -137,13 +137,17 @@ export function registerStudentRoutes(app: express.Express) {
     // reversed; for Mongo the `_id` ObjectId is time-prefixed, so a
     // descending sort matches the same intent.
     const sort = String(req.query.sort ?? 'latest');
+    const classGroup = typeof req.query.classGroup === 'string' ? req.query.classGroup.trim() : '';
+    const section = typeof req.query.section === 'string' ? req.query.section.trim() : '';
 
-    const opts: { limit?: number; offset?: number; schoolId?: string | string[]; sort?: 'latest' | 'level'; q?: string } = {
+    const opts: { limit?: number; offset?: number; schoolId?: string | string[]; sort?: 'latest' | 'level'; q?: string; classGroup?: string; section?: string } = {
       offset: requestedOffset,
     };
     if (limit > 0) opts.limit = limit;
     if (schoolScope) opts.schoolId = schoolScope;
     if (sort === 'latest' || sort === 'level') opts.sort = sort;
+    if (classGroup) opts.classGroup = classGroup;
+    if (section) opts.section = section;
     // Push the search into getStudents so it runs BEFORE the limit/offset
     // slice. A previous version of this handler applied the search AFTER
     // the page had been returned, which meant a match at position 500 of
@@ -174,9 +178,11 @@ export function registerStudentRoutes(app: express.Express) {
     // panel can show "Page 1 of N matching 'foo'" with the right N.
     // Done in the DB (not from `masked.length`) because masked only
     // holds the current page.
-    const countOpts: { schoolId?: string | string[]; q?: string } = {};
+    const countOpts: { schoolId?: string | string[]; q?: string; classGroup?: string; section?: string } = {};
     if (schoolScope) countOpts.schoolId = schoolScope;
     if (search) countOpts.q = rawQ;
+    if (classGroup) countOpts.classGroup = classGroup;
+    if (section) countOpts.section = section;
     const total = await dbStore.countStudents(countOpts);
     res.set('X-Total-Count', String(total));
     res.json(masked);
