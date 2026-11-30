@@ -37,6 +37,7 @@ const STUDENTS_NOT_NEEDED_PANELS = new Set([
 export function usePanelData(token: string, currentUser: User, activePanel: string) {
   const [apiStudents, setApiStudents] = useState<Student[]>([]);
   const [studentStatsBySchool, setStudentStatsBySchool] = useState<Record<string, { students: number; certified: number; pendingDiagnostic: number; averageLevel: number; totalLevel: number }>>({});
+  const [topStudents, setTopStudents] = useState<Student[]>([]);
   // Distinct from apiStudents.length === 0 — issue #292: that condition is
   // true both "fetch hasn't resolved yet" and "fetch succeeded, roster is
   // genuinely empty" (a brand-new teacher account), and code that can't
@@ -99,11 +100,13 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
         const data = await r.json();
         if (data && typeof data.bySchool === 'object' && data.bySchool !== null) {
           setStudentStatsBySchool(data.bySchool);
+          setTopStudents(Array.isArray(data.topStudents) ? data.topStudents : []);
         } else {
           setStudentStatsBySchool({});
+          setTopStudents([]);
         }
       })
-      .catch(() => setStudentStatsBySchool({}));
+      .catch(() => { setStudentStatsBySchool({}); setTopStudents([]); });
   }, [token, activePanel]);
   useEffect(() => {
     if (apiStudents.length > 0) return;
@@ -170,7 +173,7 @@ export function usePanelData(token: string, currentUser: User, activePanel: stri
   };
 
   return {
-    students, studentsLoading, studentStatsBySchool, schools, schoolsLoading, schoolsError, refreshSchools: fetchSchools, usersList, reportsList, worksheetsList, teachersList,
+    students, studentsLoading, studentStatsBySchool, topStudents, schools, schoolsLoading, schoolsError, refreshSchools: fetchSchools, usersList, reportsList, worksheetsList, teachersList,
     getDistrictStats, getBlockStats, updateStudentLocally, refreshStudents,
   };
 }
