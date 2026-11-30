@@ -24,7 +24,7 @@
     "dry-run:balvatika": "tsx src/dryRunBalvatika.ts",
     "seed:geo": "tsx src/utils/seedGeo.ts",
     "reseed": "tsx src/reseed.ts",
-    "test": "esbuild tests/aadhaar-hardening.test.ts --bundle --platform=node --format=esm --packages=external --outfile=tests/dist/aadhaar-hardening.test.mjs --log-level=warning && node tests/dist/aadhaar-hardening.test.mjs && esbuild tests/aadhaar-detokenize.test.ts --bundle --platform=node --format=esm --packages=external --outfile=tests/dist/aadhaar-detokenize.test.mjs --log-level=warning && node tests/dist/aadhaar-detokenize.test.mjs && tsx --test src/modules/vault/tests/transaction-counter.test.ts && tsx --test src/modules/vault/tests/step-up-e2e.test.ts && tsx --test src/modules/vault/tests/audit-in-logbook.test.ts && tsx --test src/modules/vault/tests/session-actor-routes.test.ts && tsx --test tests/panel-isolation.test.cjs && node tests/question-template-assessment-mode.test.cjs && tsx --test tests/vault-config.test.ts",
+    "test": "esbuild tests/aadhaar-hardening.test.ts --bundle --platform=node --format=esm --packages=external --outfile=tests/dist/aadhaar-hardening.test.mjs --log-level=warning && node tests/dist/aadhaar-hardening.test.mjs && esbuild tests/aadhaar-detokenize.test.ts --bundle --platform=node --format=esm --packages=external --outfile=tests/dist/aadhaar-detokenize.test.mjs --log-level=warning && node tests/dist/aadhaar-detokenize.test.mjs && tsx --test src/modules/vault/tests/transaction-counter.test.ts && tsx --test src/modules/vault/tests/step-up-e2e.test.ts && tsx --test src/modules/vault/tests/audit-in-logbook.test.ts && tsx --test src/modules/vault/tests/session-actor-routes.test.ts && tsx --test tests/panel-isolation.test.cjs && node tests/roster-pagination.test.cjs && tsx --test tests/http-compression.test.ts && node tests/question-template-assessment-mode.test.cjs && tsx --test tests/vault-config.test.ts",
     "test:vault-config": "tsx --test tests/vault-config.test.ts",
     "test:rate-limiting": "tsx --test tests/rate-limiting-secret-routes.test.ts",
     "test:detokenize": "esbuild tests/aadhaar-detokenize.test.ts --bundle --platform=node --format=esm --packages=external --outfile=tests/dist/aadhaar-detokenize.test.mjs --log-level=warning && node tests/dist/aadhaar-detokenize.test.mjs",
@@ -75,7 +75,8 @@
     "test:icr-cloud-config": "tsx --test tests/icr-cloud-config.test.ts",
     "test:bulk-pdf-page-count": "tsx --test tests/bulk-pdf-page-count.test.ts",
     "test:ocr-response-review": "tsx --test src/services/scanExtraction.test.ts",
-    "test:compression": "tsx --test tests/http-compression.test.ts"
+    "test:compression": "tsx --test tests/http-compression.test.ts",
+    "test:roster-pagination": "node tests/roster-pagination.test.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
