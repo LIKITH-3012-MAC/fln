@@ -78,7 +78,7 @@ export const PanelViews: React.FC<PanelViewsProps> = ({ activePanel, currentUser
   // ===================== VOLUNTEER PANELS =====================
   if (panel === 'assigned_schools') return <AssignedSchoolsPanel schools={schools} studentStatsBySchool={studentStatsBySchool} />;
 
-  if (panel === 'student_progress') return <StudentProgressPanel students={students} />;
+  if (panel === 'student_progress') return <StudentProgressPanel token={token} />;
 
   if (panel === 'attendance') return <AttendancePanel students={students} reportsList={reportsList} />;
 
