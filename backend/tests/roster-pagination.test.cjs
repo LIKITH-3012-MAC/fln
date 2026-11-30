@@ -1,0 +1,65 @@
+/**
+ * Regression coverage for Issue #754's bounded roster fetch contract.
+ *
+ * These are source-level checks: they guard the request shape and route
+ * support without requiring a live MongoDB or seeded 86k-student fixture.
+ */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
+
+test('teacher dashboard uses a bounded, searchable student request', () => {
+  const src = read('frontend/src/components/dashboards/TeacherDashboard.tsx');
+  assert.doesNotMatch(src, /\/api\/students\?all=1/);
+  assert.match(src, /limit:\s*String\(ROSTER_PAGE_SIZE\)/);
+  assert.match(src, /offset:\s*String\(\(page\s*-\s*1\)\s*\*\s*ROSTER_PAGE_SIZE\)/);
+  assert.match(src, /params\.set\('q',\s*debouncedSearch\)/);
+});
+
+test('volunteer dashboard uses a bounded, class-scoped, searchable request', () => {
+  const src = read('frontend/src/components/dashboards/VolunteerDashboard.tsx');
+  assert.doesNotMatch(src, /\/api\/students\?all=1/);
+  assert.match(src, /limit:\s*String\(ROSTER_PAGE_SIZE\)/);
+  assert.match(src, /params\.set\('classGroup'/);
+  assert.match(src, /params\.set\('section'/);
+  assert.match(src, /params\.set\('q',\s*debouncedSearch\)/);
+});
+
+test('student list and progress screens request 200-row pages with server search', () => {
+  for (const relative of [
+    'frontend/src/components/panels/StudentListPanel.tsx',
+    'frontend/src/components/panels/StudentProgressPanel.tsx',
+  ]) {
+    const src = read(relative);
+    assert.match(src, /const PAGE_SIZE = 200/);
+    assert.match(src, /limit:\s*String\(PAGE_SIZE\)/);
+    assert.match(src, /offset:\s*String\(\(page\s*-\s*1\)\s*\*\s*PAGE_SIZE\)/);
+    assert.match(src, /params\.set\('q',\s*debouncedSearch\)/);
+    assert.match(src, /X-Total-Count/);
+  }
+});
+
+test('student API accepts class/section filters and returns the filtered total', () => {
+  const route = read('backend/src/routes/students.ts');
+  const db = read('backend/src/db.ts');
+  assert.match(route, /req\.query\.classGroup/);
+  assert.match(route, /req\.query\.section/);
+  assert.match(route, /countOpts\.classGroup/);
+  assert.match(route, /countOpts\.section/);
+  assert.match(db, /classGroup\?: string; section\?: string/);
+});
+
+test('summary endpoint is scoped and does not fall back to unrestricted roles', () => {
+  const route = read('backend/src/routes/students.ts');
+  const summary = route.slice(route.indexOf("app.get('/api/students/summary'"), route.indexOf("// Students", route.indexOf("app.get('/api/students/summary'")));
+  assert.match(summary, /UserRole\.SUPERADMIN/);
+  assert.match(summary, /adminAreaIncludesSchool/);
+  assert.match(summary, /UserRole\.VOLUNTEER/);
+  assert.match(summary, /getSchoolStudentStats/);
+  assert.match(summary, /getStudentClassStats/);
+});
