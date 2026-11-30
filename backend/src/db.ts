@@ -927,6 +927,63 @@ export class DBStore {
   }
 
   /**
+   * Compact per-school student aggregates for dashboards. This avoids sending
+   * the full student roster to admin analytics screens when they only need
+   * counts and level summaries (Issue #754).
+   */
+  async getSchoolStudentStats(schoolIds?: string[]): Promise<Map<string, { students: number; certified: number; pendingDiagnostic: number; averageLevel: number }>> {
+    if (schoolIds && schoolIds.length === 0) return new Map();
+
+    if (this.mongoDb) {
+      const match = schoolIds ? { schoolId: { $in: schoolIds } } : {};
+      const rows = await this.mongoDb.collection<Student>('students').aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: '$schoolId',
+            students: { $sum: 1 },
+            certified: { $sum: { $cond: [{ $gte: [{ $ifNull: ['$currentLevel', 0] }, 5] }, 1, 0] } },
+            pendingDiagnostic: {
+              $sum: {
+                $cond: [
+                  { $eq: [{ $size: { $ifNull: ['$levelHistory', []] } }, 0] },
+                  1,
+                  0,
+                ],
+              },
+            },
+            averageLevel: { $avg: { $ifNull: ['$currentLevel', 0] } },
+          },
+        },
+      ]).toArray();
+      return new Map(rows.map(row => [String(row._id), {
+        students: Number(row.students || 0),
+        certified: Number(row.certified || 0),
+        pendingDiagnostic: Number(row.pendingDiagnostic || 0),
+        averageLevel: Math.round(Number(row.averageLevel || 0)),
+      }]));
+    }
+
+    const allowed = schoolIds ? new Set(schoolIds) : null;
+    const stats = new Map<string, { students: number; certified: number; pendingDiagnostic: number; levelTotal: number }>();
+    for (const student of this.data?.students || []) {
+      if (allowed && !allowed.has(student.schoolId)) continue;
+      const current = stats.get(student.schoolId) || { students: 0, certified: 0, pendingDiagnostic: 0, levelTotal: 0 };
+      current.students += 1;
+      if ((student.currentLevel || 0) >= 5) current.certified += 1;
+      if (!student.levelHistory || student.levelHistory.length === 0) current.pendingDiagnostic += 1;
+      current.levelTotal += student.currentLevel || 0;
+      stats.set(student.schoolId, current);
+    }
+    return new Map(Array.from(stats, ([schoolId, value]) => [schoolId, {
+      students: value.students,
+      certified: value.certified,
+      pendingDiagnostic: value.pendingDiagnostic,
+      averageLevel: Math.round(value.levelTotal / Math.max(1, value.students)),
+    }]));
+  }
+
+  /**
    * Per-school evaluation aggregates, for the executive school table.
    *
    * One pipeline over `students` (indexed on `schoolId`) that looks each
