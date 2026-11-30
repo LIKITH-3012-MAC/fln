@@ -12,6 +12,8 @@ import { useRosterFilters } from '../../hooks/useRosterFilters';
 import { CertificatesPanel } from './CertificatesPanel';
 import { buildCsv, downloadCsv } from '../../utils/csv';
 
+const PAGE_SIZE = 200;
+
 interface StudentListPanelProps {
   currentUser: User;
   token: string;
@@ -46,8 +48,6 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [availableClasses, setAvailableClasses] = useState<Array<{ classGroup: string; section: string; schoolId: string | null }>>([]);
   const [classesLoading, setClassesLoading] = useState(true);
-  const PAGE_SIZE = 200;
-
   const { filters, setFilter, resetFilters } = useRosterFilters(currentUser.id, currentUser.role);
   const [activeTab, setActiveTab] = useState<string>('all');
   const restoredFiltersRef = useRef(false);
@@ -573,7 +573,7 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
                 activeTab === 'all' ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white font-semibold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
               }`}
             >
-              All Students ({totalStudents})
+              All Students{activeTab === 'all' ? ' (' + totalStudents + ')' : ''}
             </button>
             {classTabs.map(c => {
               const key = `${c.classGroup}|${c.section}`;
