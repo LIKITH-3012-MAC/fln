@@ -16,6 +16,8 @@ import { RosterSkeleton } from '../ui/RosterSkeleton';
 import { EmptyStateCard } from '../ui/EmptyStateCard';
 import { School } from 'lucide-react';
 
+const ROSTER_PAGE_SIZE = 200;
+
 
 export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) => {
   const [classes, setClasses] = useState<ClassGroup[]>([]);
@@ -28,7 +30,6 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [refreshVersion, setRefreshVersion] = useState(0);
-  const PAGE_SIZE = 200;
 
   const [diagnosticStudent, setDiagnosticStudent] = useState<Student | null>(null);
   const [baselineStudent, setBaselineStudent] = useState<Student | null>(null);
@@ -102,8 +103,8 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
     let cancelled = false;
     setStudentsLoading(true);
     const params = new URLSearchParams({
-      limit: String(PAGE_SIZE),
-      offset: String((page - 1) * PAGE_SIZE),
+      limit: String(ROSTER_PAGE_SIZE),
+      offset: String((page - 1) * ROSTER_PAGE_SIZE),
       sort: 'latest',
       classGroup: activeClass.className,
       section: activeClass.section,
@@ -128,7 +129,7 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
         if (!cancelled) setStudentsLoading(false);
       });
     return () => { cancelled = true; };
-  }, [token, activeClass?.id, page, debouncedSearch, refreshVersion]);
+  }, [token, activeClass?.id, activeClass?.className, activeClass?.section, activeClass?.schoolId, page, debouncedSearch, refreshVersion]);
 
   if (diagnosticStudent) {
     return (
@@ -239,7 +240,9 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
           </span>
         </div>
       )}
-      {activeClass && (classStudents.length > 0 ? (
+      {activeClass && (studentsLoading ? (
+        <div className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">Loading classroom students…</div>
+      ) : classStudents.length > 0 ? (
         <div className="space-y-6">
           {/* Issue #166: Diagnostic Paper Generator + Level-Wise Paper Generator
               + Exam Worksheets Engine cards removed from this dashboard. They
@@ -321,10 +324,10 @@ export const VolunteerDashboard: React.FC<DashboardProps> = ({ user, token }) =>
                 );
               })()}
               <div className="mt-4 flex items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
-                <span>{totalStudents === 0 ? '0 records' : 'Showing ' + ((page - 1) * PAGE_SIZE + 1).toLocaleString() + '–' + Math.min(page * PAGE_SIZE, totalStudents).toLocaleString() + ' of ' + totalStudents.toLocaleString()}</span>
+                <span>{totalStudents === 0 ? '0 records' : 'Showing ' + ((page - 1) * PAGE_SIZE + 1).toLocaleString() + '–' + Math.min(page * ROSTER_PAGE_SIZE, totalStudents).toLocaleString() + ' of ' + totalStudents.toLocaleString()}</span>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page <= 1 || studentsLoading} className="px-3 py-1.5 rounded border border-zinc-200 dark:border-zinc-700 disabled:opacity-40">Previous</button>
-                  <span>Page {page} of {Math.max(1, Math.ceil(totalStudents / PAGE_SIZE))}</span>
+                  <span>Page {page} of {Math.max(1, Math.ceil(totalStudents / ROSTER_PAGE_SIZE))}</span>
                   <button type="button" onClick={() => setPage(value => Math.min(Math.max(1, Math.ceil(totalStudents / PAGE_SIZE)), value + 1))} disabled={studentsLoading || page >= Math.max(1, Math.ceil(totalStudents / PAGE_SIZE))} className="px-3 py-1.5 rounded border border-zinc-200 dark:border-zinc-700 disabled:opacity-40">Next</button>
                 </div>
               </div>
