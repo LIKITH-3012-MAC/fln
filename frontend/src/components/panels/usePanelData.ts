@@ -15,7 +15,7 @@ import { DISTRICT_NAMES, BLOCK_NAMES } from '../../constants';
 // checked branch by branch: these screens either render without student data
 // or fetch their own paged student data (Aadhaar Reveal). Skipping the
 // `?all=1` request avoids an unnecessary national roster payload.
-const STUDENT_SUMMARY_PANELS = new Set(['assigned_schools', 'districts', 'analytics', 'performance']);
+const STUDENT_SUMMARY_PANELS = new Set(['assigned_schools', 'districts', 'blocks', 'analytics', 'performance']);
 
 const STUDENTS_NOT_NEEDED_PANELS = new Set([
   'student_progress',
