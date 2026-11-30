@@ -83,13 +83,7 @@ export const PanelViews: React.FC<PanelViewsProps> = ({ activePanel, currentUser
   // providing full student registration, CSV bulk import, and roster management.
   if (panel === 'students' && currentUser.role === UserRole.SCHOOL) {
     return (
-      <StudentListPanel
-        students={students}
-        studentsLoading={studentsLoading}
-        currentUser={currentUser}
-        token={token}
-        refreshStudents={refreshStudents}
-      />
+      <StudentListPanel currentUser={currentUser} token={token} />
     );
   }
 
