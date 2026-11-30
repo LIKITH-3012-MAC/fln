@@ -115,6 +115,14 @@ export function registerStudentRoutes(app: express.Express) {
       schoolScope = inArea;
     }
 
+    const requestedSchoolId = typeof req.query.schoolId === 'string' ? req.query.schoolId.trim() : '';
+    if (requestedSchoolId) {
+      if (schoolScope && !schoolScope.includes(requestedSchoolId)) {
+        return res.status(403).json({ error: 'Forbidden: school is outside your assigned scope.' });
+      }
+      schoolScope = [requestedSchoolId];
+    }
+
     if (schoolScope && schoolScope.length === 0) {
       res.set('X-Total-Count', '0');
       return res.json([]);
@@ -158,7 +166,7 @@ export function registerStudentRoutes(app: express.Express) {
 
     let students = await dbStore.getStudents(opts);
 
-    // volunteer filter still applied in JS (assignedSchools list, not a single key)
+    // Keep a final volunteer scope check as defence in depth; the query itself is already scoped.
     let filtered = (user.role === UserRole.VOLUNTEER)
       ? students.filter(s => user.assignedSchools?.includes(s.schoolId))
       : students;
