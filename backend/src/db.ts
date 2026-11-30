@@ -986,6 +986,21 @@ export class DBStore {
     }]));
   }
 
+  /** Return only the highest-level students needed by the performance card. */
+  async getTopStudentsByLevel(limit = 5, schoolIds?: string[]): Promise<Student[]> {
+    const safeLimit = Math.max(1, Math.min(50, Math.floor(limit) || 5));
+    if (schoolIds && schoolIds.length === 0) return [];
+    if (this.mongoDb) {
+      const filter = schoolIds ? { schoolId: { $in: schoolIds } } : {};
+      return await this.mongoDb.collection<Student>('students')
+        .find(filter).sort({ currentLevel: -1, _id: 1 }).limit(safeLimit).toArray();
+    }
+    const allowed = schoolIds ? new Set(schoolIds) : null;
+    return [...(this.data?.students || [])]
+      .filter(student => !allowed || allowed.has(student.schoolId))
+      .sort((a, b) => (b.currentLevel || 0) - (a.currentLevel || 0))
+      .slice(0, safeLimit);
+  }
   /**
    * Per-school evaluation aggregates, for the executive school table.
    *
