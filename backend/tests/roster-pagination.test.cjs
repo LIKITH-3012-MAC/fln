@@ -64,3 +64,28 @@ test('summary endpoint is scoped and does not fall back to unrestricted roles', 
   assert.match(summary, /getSchoolStudentStats/);
   assert.match(summary, /getStudentClassStats/);
 });
+
+test('regional admin dashboard uses scoped aggregates rather than the default 10-student page', () => {
+  const src = read('frontend/src/components/dashboards/AdminDashboard.tsx');
+  assert.match(src, /\/api\/students\/summary/);
+  assert.doesNotMatch(src, /apiFetch\(['"]\/api\/students['"]/);
+  assert.match(src, /studentStatsBySchool\[school\.id\]/);
+});
+
+test('principal dashboard counts classes and loads only the selected class in pages', () => {
+  const src = read('frontend/src/components/dashboards/SchoolDashboard.tsx');
+  assert.doesNotMatch(src, /apiFetch\(['"]\/api\/students['"]/);
+  assert.match(src, /limit:\s*'1'/);
+  assert.match(src, /limit:\s*'200'/);
+  assert.match(src, /classGroup:\s*activeClass\.className/);
+  assert.match(src, /schoolId:\s*activeClass\.schoolId/);
+});
+
+test('worksheet panel loads selected class in 200-row pages rather than accepting a whole-school list', () => {
+  const src = read('frontend/src/components/panels/WorksheetsPanel.tsx');
+  assert.match(src, /limit:\s*'200'/);
+  assert.match(src, /classGroup:\s*activeClass\.className/);
+  assert.match(src, /section:\s*activeClass\.section/);
+  assert.match(src, /schoolId:\s*activeClass\.schoolId/);
+  assert.doesNotMatch(src, /interface WorksheetsPanelProps[\s\S]*?students:\s*Student\[\]/);
+});
