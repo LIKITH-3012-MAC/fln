@@ -646,7 +646,7 @@ export class DBStore {
     if (this.mongoDb) return await this.mongoDb.collection<ClassGroup>('classes').find({}).toArray();
     return this.data?.classes || [];
   }
-  async getStudents(opts?: { limit?: number; offset?: number; schoolId?: string | string[]; teacherId?: string; sort?: 'latest'; q?: string }) {
+  async getStudents(opts?: { limit?: number; offset?: number; schoolId?: string | string[]; teacherId?: string; sort?: 'latest' | 'level'; q?: string }) {
     // Search must run BEFORE limit/offset. A previous version of this
     // function only sorted/paged, and the caller (routes/students.ts)
     // applied the search AFTER the paged result had been returned. On an
@@ -713,6 +713,7 @@ export class DBStore {
       // not exposed — the route layer is the only place that names
       // sort orders.
       if (opts?.sort === 'latest') cursor.sort({ _id: -1 });
+      else if (opts?.sort === 'level') cursor.sort({ currentLevel: -1, _id: 1 });
       if (skip) cursor.skip(skip);
       if (limit) cursor.limit(limit);
       return await cursor.toArray();
@@ -747,6 +748,7 @@ export class DBStore {
     // gives "latest first" — matching the Mongo sort({ _id: -1 })
     // path.
     if (opts?.sort === 'latest') result = [...result].reverse();
+    else if (opts?.sort === 'level') result = [...result].sort((a, b) => (b.currentLevel || 0) - (a.currentLevel || 0));
     if (opts?.offset) result = result.slice(opts.offset);
     if (opts?.limit) result = result.slice(0, opts.limit);
     return result;
