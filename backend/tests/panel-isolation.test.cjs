@@ -133,11 +133,10 @@ test('REGRESSION: panels that do not read the shared student list skip the all=1
   }
 
   // These panels need the full student records for selectors or batch actions.
-  // List and progress screens fetch pages; dashboard cards fetch aggregates.
+  // List/progress/attendance screens fetch pages; dashboards use aggregates.
   for (const panel of [
     'student_profile',
     'diagnostic_test',
-    'worksheets',
   ]) {
     assert.ok(
       !members.includes(panel),
@@ -164,7 +163,7 @@ test('REGRESSION: roster views paginate independently and aggregate dashboards s
   const members = extractSetMembers(src);
   assert.ok(members, 'could not parse STUDENTS_NOT_NEEDED_PANELS set literal');
   for (const panel of [
-    'student_list', 'students', 'student_progress', 'performance',
+    'student_list', 'students', 'student_progress', 'worksheets', 'performance',
     'assigned_schools', 'districts', 'blocks', 'analytics', 'attendance',
   ]) {
     assert.ok(members.includes(panel), `expected ${panel} to avoid the shared all=1 roster fetch`);
