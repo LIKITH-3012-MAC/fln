@@ -89,3 +89,22 @@ test('worksheet panel loads selected class in 200-row pages rather than acceptin
   assert.match(src, /schoolId:\s*activeClass\.schoolId/);
   assert.doesNotMatch(src, /interface WorksheetsPanelProps[\s\S]*?students:\s*Student\[\]/);
 });
+
+test('student list class recognition cards request true top-three records, not the current page', () => {
+  const src = read('frontend/src/components/panels/StudentListPanel.tsx');
+  assert.match(src, /limit:\s*'3'/);
+  assert.match(src, /sort:\s*'level'/);
+  assert.match(src, /params\.set\('classGroup'/);
+  assert.match(src, /topStudentsByClass\[getClassTabKey\(c\)\]/);
+  assert.match(src, /getClassTabKey\(c\)/);
+});
+
+test('shared all-student hook is retained only for profile and diagnostic workflows', () => {
+  const hook = read('frontend/src/components/panels/usePanelData.ts');
+  const members = hook.match(/STUDENTS_NOT_NEEDED_PANELS\s*=\s*new\s+Set\(\s*\[([\s\S]*?)\]\s*\)/);
+  assert.ok(members, 'missing no-full-roster panel set');
+  for (const panel of ['student_list', 'students', 'student_progress', 'worksheets', 'attendance', 'performance', 'assigned_schools', 'districts', 'blocks', 'analytics']) {
+    assert.ok(members[1].includes("'" + panel + "'"), panel + ' must skip all=1');
+  }
+  assert.doesNotMatch(members[1], /'student_profile'|'diagnostic_test'/);
+});
