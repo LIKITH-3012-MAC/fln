@@ -13,6 +13,8 @@ import { CertificatesPanel } from './CertificatesPanel';
 import { buildCsv, downloadCsv } from '../../utils/csv';
 
 const PAGE_SIZE = 200;
+const getClassTabKey = (item: { classGroup: string; section: string; schoolId: string | null }) =>
+  item.classGroup + '|' + item.section + '|' + (item.schoolId || '');
 
 interface StudentListPanelProps {
   currentUser: User;
@@ -96,7 +98,7 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
       item.section === filters.section &&
       (!filters.schoolId || item.schoolId === filters.schoolId)
     );
-    if (match) setActiveTab(match.classGroup + '|' + match.section);
+    if (match) setActiveTab(getClassTabKey(match));
   }, [classesLoading, classTabs, filters]);
 
   useEffect(() => { setPage(1); }, [activeTab, debouncedSearch]);
@@ -113,7 +115,7 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
     if (debouncedSearch) params.set('q', debouncedSearch);
     const selectedClass = activeTab === 'all'
       ? undefined
-      : classTabs.find(item => item.classGroup + '|' + item.section === activeTab);
+      : classTabs.find(item => getClassTabKey(item) === activeTab);
     if (selectedClass) {
       params.set('classGroup', selectedClass.classGroup);
       params.set('section', selectedClass.section);
@@ -146,7 +148,7 @@ export const StudentListPanel: React.FC<StudentListPanelProps> = ({ currentUser,
   const visibleStudents = students;
   const visibleClassTabs = activeTab === 'all'
     ? classTabs
-    : classTabs.filter(item => item.classGroup + '|' + item.section === activeTab);
+    : classTabs.filter(item => getClassTabKey(item) === activeTab);
 
   // Student registration states
   const [showAddForm, setShowAddForm] = useState(false);
