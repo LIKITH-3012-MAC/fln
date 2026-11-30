@@ -132,21 +132,13 @@ test('REGRESSION: panels that do not read the shared student list skip the all=1
     );
   }
 
-  // These panels do use students or aggregates derived from them and must
-  // continue to load the shared roster.
+  // These panels need the full student records for selectors or batch actions.
+  // List and progress screens fetch pages; dashboard cards fetch aggregates.
   for (const panel of [
-    'student_list',
     'student_profile',
     'diagnostic_test',
     'worksheets',
-    'performance',
-    'assigned_schools',
-    'student_progress',
     'attendance',
-    'students',
-    'districts',
-    'blocks',
-    'analytics',
   ]) {
     assert.ok(
       !members.includes(panel),
