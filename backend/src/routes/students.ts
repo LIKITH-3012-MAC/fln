@@ -64,6 +64,7 @@ export function registerStudentRoutes(app: express.Express) {
     }
 
     const topStudents = await dbStore.getTopStudentsByLevel(5, schoolScope);
+    const byClass = await dbStore.getStudentClassStats(schoolScope);
     res.json({
       totals: {
         students,
@@ -72,6 +73,7 @@ export function registerStudentRoutes(app: express.Express) {
         averageLevel: students ? Math.round(levelTotal / students) : 0,
       },
       bySchool,
+      byClass,
       topStudents: topStudents.map(student => ({
         id: student.id,
         name: student.name,
