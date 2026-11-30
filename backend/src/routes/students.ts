@@ -105,16 +105,19 @@ export function registerStudentRoutes(app: express.Express) {
     // server-side role scoping
     let schoolScope: string | string[] | undefined;
     if (user.role === UserRole.TEACHER || user.role === UserRole.SCHOOL) {
-      schoolScope = user.schoolId;
+      schoolScope = user.schoolId ? [user.schoolId] : [];
+    } else if (user.role === UserRole.VOLUNTEER) {
+      schoolScope = Array.isArray(user.assignedSchools) ? user.assignedSchools : [];
     } else if (user.role === UserRole.ADMIN || user.role === UserRole.DISTRICT_ADMIN || user.role === UserRole.BLOCK_ADMIN) {
       // A state, district or block admin sees only the schools of their own area
       // (FLN #737); an account with no area code sees none.
       const inArea = (await dbStore.getSchools()).filter(sc => adminAreaIncludesSchool(user, sc)).map(sc => sc.id);
-      if (inArea.length === 0) {
-        res.set('X-Total-Count', '0');
-        return res.json([]);
-      }
       schoolScope = inArea;
+    }
+
+    if (schoolScope && schoolScope.length === 0) {
+      res.set('X-Total-Count', '0');
+      return res.json([]);
     }
 
     // server-side search: `?q=foo` does a case-insensitive substring
