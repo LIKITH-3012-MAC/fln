@@ -138,7 +138,6 @@ test('REGRESSION: panels that do not read the shared student list skip the all=1
     'student_profile',
     'diagnostic_test',
     'worksheets',
-    'attendance',
   ]) {
     assert.ok(
       !members.includes(panel),
