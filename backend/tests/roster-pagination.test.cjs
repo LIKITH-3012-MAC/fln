@@ -25,8 +25,8 @@ test('volunteer dashboard uses a bounded, class-scoped, searchable request', () 
   const src = read('frontend/src/components/dashboards/VolunteerDashboard.tsx');
   assert.doesNotMatch(src, /\/api\/students\?all=1/);
   assert.match(src, /limit:\s*String\(ROSTER_PAGE_SIZE\)/);
-  assert.match(src, /params\.set\('classGroup'/);
-  assert.match(src, /params\.set\('section'/);
+  assert.match(src, /(?:classGroup:\s*activeClass\.className|params\.set\('classGroup')/);
+  assert.match(src, /(?:section:\s*activeClass\.section|params\.set\('section')/);
   assert.match(src, /params\.set\('q',\s*debouncedSearch\)/);
 });
 
@@ -40,7 +40,7 @@ test('student list and progress screens request 200-row pages with server search
     assert.match(src, /const PAGE_SIZE = 200/);
     assert.match(src, /limit:\s*String\(PAGE_SIZE\)/);
     assert.match(src, /offset:\s*String\(\(page\s*-\s*1\)\s*\*\s*PAGE_SIZE\)/);
-    assert.match(src, /params\.set\('q',\s*debouncedSearch\)/);
+    assert.match(src, /params\.set\('q',\s*debounced(?:Search|Query)\)/);
     assert.match(src, /X-Total-Count/);
   }
 });
