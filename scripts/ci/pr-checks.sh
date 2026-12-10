@@ -74,6 +74,7 @@ check_conflict_markers() {
 if want consistency; then
   run "conflict markers" check_conflict_markers
   run "skill/level snapshot drift" npx tsx scripts/generate-skill-level-map.ts --check
+  run "certification requirements" npm run check:certification-requirements --silent
   run "level count consistency" npx tsx scripts/ci/check-levels.ts
 fi
 
